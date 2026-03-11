@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SANU Nature Spots</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&family=Noto+Sans+JP:wght@300;400;500&family=Noto+Serif+JP:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --forest:    #141f15;
+    --canopy:    #1e3020;
+    --card:      #243326;
+    --card2:     #2a3b2c;
+    --sage:      #7a9e8e;
+    --sage-light:#a8c4b4;
+    --bark:      #8b6e4e;
+    --sand:      #f0ebe0;
+    --sand-dim:  #c8c0ae;
+    --moss:      #3d5c40;
+    --amber:     #d4894a;
+    --amber-dim: #b8734a;
+    --highlight: #9ec4a0;
+    --radius:    12px;
+    --radius-lg: 20px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { font-size: 16px; scroll-behavior: smooth; }
+
+  body {
+    background: var(--forest);
+    color: var(--sand);
+    font-family: 'DM Sans', 'Noto Sans JP', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.6;
+  }
+
+  /* Ambient glow */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -20vh;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 80vw;
+    height: 60vh;
+    background: radial-gradient(ellipse, rgba(74,103,65,0.18) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app-wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 0 20px 80px;
+  }
+
+  /* ─── HEADER ─── */
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28px 0 24px;
+    border-bottom: 1px solid rgba(122,158,142,0.15);
+    margin-bottom: 40px;
+  }
+
+  .logo-mark {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+    background: var(--sage);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  .logo-text {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: 15px;
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    color: var(--sage-light);
+    text-transform: uppercase;
+  }
+
+  .step-indicator {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .step-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--moss);
+    transition: all 0.3s ease;
+  }
+
+  .step-dot.active {
+    background: var(--sage);
+    width: 20px;
+    border-radius: 3px;
+  }
+
+  .step-dot.done {
+    background: var(--sage);
+    opacity: 0.5;
+  }
+
+  /* ─── STEP ─── */
+  .step {
+    display: none;
+    animation: stepIn 0.45s ease both;
+  }
+
+  .step.active { display: block; }
+
+  @keyframes stepIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ─── STEP TITLE ─── */
+  .step-eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--sage);
+    margin-bottom: 10px;
+    font-weight: 400;
+  }
+
+  .step-title {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: clamp(28px, 6vw, 42px);
+    font-weight: 300;
+    line-height: 1.25;
+    color: var(--sand);
+    margin-bottom: 8px;
+  }
+
+  .step-title em {
+    font-style: italic;
+    color: var(--highlight);
+  }
+
+  .step-subtitle {
+    font-size: 13px;
+    color: var(--sand-dim);
+    line-height: 1.6;
+    margin-bottom: 36px;
+  }
+
+  /* ─── AREA GRID ─── */
+  .area-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  @media (min-width: 560px) {
+    .area-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  .area-card {
+    background: var(--card);
+    border: 1px solid rgba(122,158,142,0.12);
+    border-radius: var(--radius);
+    padding: 18px 16px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .area-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(122,158,142,0.06) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .area-card:hover { transform: translateY(-3px); border-color: rgba(122,158,142,0.3); }
+  .area-card:hover::before { opacity: 1; }
+
+  .area-card.selected {
+    border-color: var(--sage);
+    background: var(--card2);
+    transform: translateY(-2px);
+    box-shadow: 0 0 0 1px var(--sage), 0 8px 32px rgba(0,0,0,0.3);
+  }
+
+  .area-card.selected::after {
+    content: '✓';
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 20px;
+    height: 20px;
+    background: var(--sage);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--forest);
+    font-weight: 600;
+    line-height: 20px;
+    text-align: center;
+  }
+
+  .area-emoji {
+    font-size: 22px;
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .area-name {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--sand);
+    margin-bottom: 3px;
+  }
+
+  .area-region {
+    font-size: 11px;
+    color: var(--sage);
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+  }
+
+  .area-desc {
+    font-size: 11px;
+    color: var(--sand-dim);
+    line-height: 1.5;
+  }
+
+  /* ─── STYLE CARDS ─── */
+  .style-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 32px;
+  }
+
+  @media (max-width: 480px) {
+    .style-grid { grid-template-columns: 1fr; }
+  }
+
+  .style-card {
+    background: var(--card);
+    border: 1px solid rgba(122,158,142,0.12);
+    border-radius: var(--radius-lg);
+    padding: 32px 24px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .style-card:hover { transform: translateY(-4px); border-color: rgba(122,158,142,0.35); }
+
+  .style-card.selected {
+    border-color: var(--sage);
+    background: var(--card2);
+    box-shadow: 0 0 0 1px var(--sage), 0 12px 40px rgba(0,0,0,0.3);
+  }
+
+  .style-icon {
+    font-size: 40px;
+    margin-bottom: 14px;
+    display: block;
+    filter: drop-shadow(0 4px 12px rgba(0,0,0,0.3));
+  }
+
+  .style-name {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: 22px;
+    font-weight: 400;
+    color: var(--sand);
+    margin-bottom: 8px;
+  }
+
+  .style-desc {
+    font-size: 12px;
+    color: var(--sand-dim);
+    line-height: 1.6;
+  }
+
+  .style-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    justify-content: center;
+    margin-top: 12px;
+  }
+
+  .style-tag {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    background: rgba(122,158,142,0.12);
+    color: var(--sage-light);
+    letter-spacing: 0.04em;
+  }
+
+  /* ─── PROFILE FORM ─── */
+  .profile-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .form-row {
+    background: var(--card);
+    border: 1px solid rgba(122,158,142,0.12);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .form-label {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .form-label-text {
+    font-size: 14px;
+    color: var(--sand);
+    font-weight: 400;
+  }
+
+  .form-label-sub {
+    font-size: 11px;
+    color: var(--sand-dim);
+  }
+
+  /* Toggle */
+  .toggle-wrap { display: flex; align-items: center; gap: 10px; }
+
+  .toggle {
+    position: relative;
+    width: 46px;
+    height: 26px;
+    cursor: pointer;
+  }
+
+  .toggle input { display: none; }
+
+  .toggle-track {
+    position: absolute;
+    inset: 0;
+    background: var(--moss);
+    border-radius: 13px;
+    transition: background 0.25s;
+  }
+
+  .toggle input:checked + .toggle-track { background: var(--sage); }
+
+  .toggle-thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    background: var(--sand);
+    border-radius: 50%;
+    transition: transform 0.25s;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+  }
+
+  .toggle input:checked ~ .toggle-thumb { transform: translateX(20px); }
+
+  /* Segment */
+  .segment-wrap {
+    display: flex;
+    gap: 4px;
+    background: var(--moss);
+    border-radius: 8px;
+    padding: 3px;
+  }
+
+  .segment-btn {
+    padding: 6px 14px;
+    border: none;
+    background: transparent;
+    color: var(--sand-dim);
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .segment-btn.active {
+    background: var(--card);
+    color: var(--sand);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+  }
+
+  /* ─── BUTTONS ─── */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--sage);
+    color: var(--forest);
+    border: none;
+    border-radius: var(--radius);
+    padding: 14px 28px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    letter-spacing: 0.03em;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--sage-light);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+  }
+
+  .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    color: var(--sand-dim);
+    border: 1px solid rgba(122,158,142,0.25);
+    border-radius: var(--radius);
+    padding: 10px 18px;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.25s;
+  }
+
+  .btn-ghost:hover {
+    color: var(--sand);
+    border-color: var(--sage);
+    transform: translateY(-1px);
+  }
+
+  .btn-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  /* ─── RESULTS ─── */
+  .results-header {
+    margin-bottom: 28px;
+  }
+
+  .filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 16px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    background: rgba(122,158,142,0.14);
+    color: var(--sage-light);
+    border: 1px solid rgba(122,158,142,0.2);
+  }
+
+  .results-count {
+    font-size: 13px;
+    color: var(--sand-dim);
+  }
+
+  .results-count strong {
+    color: var(--sand);
+    font-weight: 500;
+  }
+
+  /* ─── SPOT CARD ─── */
+  .spots-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .spot-card {
+    background: var(--card);
+    border: 1px solid rgba(122,158,142,0.12);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+    animation: stepIn 0.4s ease both;
+  }
+
+  .spot-card:hover {
+    border-color: rgba(122,158,142,0.3);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+  }
+
+  .spot-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(122,158,142,0.4), transparent);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .spot-card:hover::before { opacity: 1; }
+
+  .spot-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .spot-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .badge {
+    font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .badge-official {
+    background: rgba(122,158,142,0.2);
+    color: var(--highlight);
+    border: 1px solid rgba(122,158,142,0.3);
+  }
+
+  .badge-ambassador {
+    background: rgba(212,137,74,0.2);
+    color: var(--amber);
+    border: 1px solid rgba(212,137,74,0.3);
+  }
+
+  .badge-outdoor {
+    background: rgba(74,103,65,0.3);
+    color: var(--sage-light);
+    border: 1px solid rgba(74,103,65,0.4);
+  }
+
+  .badge-category {
+    background: rgba(255,255,255,0.06);
+    color: var(--sand-dim);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .spot-name {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: clamp(18px, 4vw, 24px);
+    font-weight: 400;
+    color: var(--sand);
+    margin-bottom: 12px;
+    line-height: 1.3;
+  }
+
+  .spot-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .spot-meta-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--sand-dim);
+  }
+
+  .spot-meta-icon {
+    font-size: 13px;
+    opacity: 0.7;
+  }
+
+  .spot-description {
+    font-size: 13px;
+    color: var(--sand-dim);
+    line-height: 1.7;
+    margin-bottom: 14px;
+  }
+
+  .spot-what {
+    font-size: 12px;
+    color: var(--sage-light);
+    margin-bottom: 14px;
+    padding-left: 12px;
+    border-left: 2px solid var(--moss);
+  }
+
+  .spot-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 18px;
+  }
+
+  .spot-tag {
+    font-size: 10px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.05);
+    color: var(--sand-dim);
+    border: 1px solid rgba(255,255,255,0.07);
+  }
+
+  .btn-maps {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: transparent;
+    color: var(--sand);
+    border: 1px solid rgba(122,158,142,0.35);
+    border-radius: var(--radius);
+    padding: 10px 18px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 400;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.25s;
+  }
+
+  .btn-maps:hover {
+    background: rgba(122,158,142,0.12);
+    border-color: var(--sage);
+    color: var(--sage-light);
+    transform: translateY(-1px);
+  }
+
+  .btn-maps-icon { font-size: 15px; }
+
+  /* ─── EMPTY STATE ─── */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    background: var(--card);
+    border: 1px solid rgba(122,158,142,0.1);
+    border-radius: var(--radius-lg);
+  }
+
+  .empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+
+  .empty-title {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: 22px;
+    font-weight: 300;
+    color: var(--sand);
+    margin-bottom: 8px;
+  }
+
+  .empty-text {
+    font-size: 13px;
+    color: var(--sand-dim);
+    margin-bottom: 24px;
+  }
+
+  /* ─── DIVIDER ─── */
+  .divider {
+    border: none;
+    border-top: 1px solid rgba(122,158,142,0.1);
+    margin: 32px 0;
+  }
+
+  /* ─── INTENSITY INDICATOR ─── */
+  .intensity-dots {
+    display: flex;
+    gap: 3px;
+    align-items: center;
+  }
+
+  .int-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--moss);
+  }
+
+  .int-dot.filled { background: var(--sage); }
+
+  /* ─── SEASON PILLS ─── */
+  .season-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .season-pill {
+    font-size: 10px;
+    padding: 2px 7px;
+    background: rgba(122,158,142,0.1);
+    color: var(--sage);
+    border-radius: 10px;
+  }
+
+  /* Scroll stagger for spot cards */
+  .spot-card:nth-child(1) { animation-delay: 0.05s; }
+  .spot-card:nth-child(2) { animation-delay: 0.1s; }
+  .spot-card:nth-child(3) { animation-delay: 0.15s; }
+  .spot-card:nth-child(4) { animation-delay: 0.2s; }
+  .spot-card:nth-child(5) { animation-delay: 0.25s; }
+  .spot-card:nth-child(6) { animation-delay: 0.3s; }
+</style>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="logo-mark">
+      <div class="logo-icon">🌲</div>
+      <span class="logo-text">SANU Nature Spots</span>
+    </div>
+    <div class="step-indicator" id="stepIndicator">
+      <div class="step-dot active" data-step="1"></div>
+      <div class="step-dot" data-step="2"></div>
+      <div class="step-dot" data-step="3"></div>
+      <div class="step-dot" data-step="4"></div>
+    </div>
+  </header>
+
+  <!-- STEP 1: AREA SELECT -->
+  <section id="step-1" class="step active">
+    <p class="step-eyebrow">Step 1 of 4</p>
+    <h1 class="step-title">どの<em>エリア</em>に<br>滞在していますか？</h1>
+    <p class="step-subtitle">SANU 2nd Homeのエリアを選んでください</p>
+    <div class="area-grid" id="areaGrid"></div>
+    <div class="btn-row">
+      <button class="btn-primary" id="step1Next" disabled onclick="goToStep(2)">
+        次へ <span>→</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- STEP 2: STYLE SELECT -->
+  <section id="step-2" class="step">
+    <p class="step-eyebrow">Step 2 of 4</p>
+    <h1 class="step-title">今回の旅の<br><em>スタイル</em>は？</h1>
+    <p class="step-subtitle">どんな自然体験をしたいですか</p>
+    <div class="style-grid">
+      <div class="style-card" onclick="selectStyle('active', this)">
+        <span class="style-icon">🏔️</span>
+        <div class="style-name">がっつり<br>自然体験</div>
+        <div class="style-desc">登山・沢登り・サーフィンなど<br>本格的なアウトドア</div>
+        <div class="style-tags">
+          <span class="style-tag">登山</span>
+          <span class="style-tag">沢登り</span>
+          <span class="style-tag">サーフィン</span>
+          <span class="style-tag">マウンテンバイク</span>
+        </div>
+      </div>
+      <div class="style-card" onclick="selectStyle('relaxed', this)">
+        <span class="style-icon">🌿</span>
+        <div class="style-name">ゆったり<br>自然散策</div>
+        <div class="style-desc">ハイキング・湖畔・森林浴など<br>体への負担が少ない自然体験</div>
+        <div class="style-tags">
+          <span class="style-tag">ハイキング</span>
+          <span class="style-tag">湖畔散歩</span>
+          <span class="style-tag">森林浴</span>
+          <span class="style-tag">ピクニック</span>
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-ghost" onclick="goToStep(1)">← 戻る</button>
+    </div>
+  </section>
+
+  <!-- STEP 3: PROFILE -->
+  <section id="step-3" class="step">
+    <p class="step-eyebrow">Step 3 of 4</p>
+    <h1 class="step-title">旅の<em>メンバー</em>を<br>教えてください</h1>
+    <p class="step-subtitle">ベストなスポットを絞り込みます</p>
+    <div class="profile-form">
+      <div class="form-row">
+        <div class="form-label">
+          <span class="form-label-text">👧 子ども連れ</span>
+          <span class="form-label-sub">子どもが楽しめるスポットに絞ります</span>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="toggleKids" onchange="AppState.withKids = this.checked">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+      <div class="form-row">
+        <div class="form-label">
+          <span class="form-label-text">🐕 犬連れ</span>
+          <span class="form-label-sub">ペット同伴OKなスポットに絞ります</span>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="toggleDog" onchange="AppState.withDog = this.checked">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+      <div class="form-row">
+        <div class="form-label">
+          <span class="form-label-text">🗓 滞在日数</span>
+          <span class="form-label-sub">日程に合ったスポットを優先します</span>
+        </div>
+        <div class="segment-wrap">
+          <button class="segment-btn active" onclick="setDays(1, this)">1泊</button>
+          <button class="segment-btn" onclick="setDays(2, this)">2泊</button>
+          <button class="segment-btn" onclick="setDays(3, this)">3泊+</button>
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-ghost" onclick="goToStep(2)">← 戻る</button>
+      <button class="btn-primary" onclick="showResults()">
+        スポットを探す 🌲
+      </button>
+    </div>
+  </section>
+
+  <!-- STEP 4: RESULTS -->
+  <section id="step-4" class="step">
+    <div class="results-header">
+      <p class="step-eyebrow">Your Nature Spots</p>
+      <h1 class="step-title" id="resultsTitle">おすすめスポット</h1>
+      <div class="filter-chips" id="filterChips"></div>
+      <p class="results-count" id="resultsCount"></p>
+    </div>
+    <div id="spotsList" class="spots-list"></div>
+    <hr class="divider">
+    <div class="btn-row">
+      <button class="btn-ghost" onclick="goToStep(1)">← 最初から探す</button>
+      <button class="btn-ghost" onclick="goToStep(3)">条件を変える</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+// ─────────────────────────────────────────
+// DATA
+// ─────────────────────────────────────────
+
+const AREAS_DATA = [
+  { id: "yatsugatake",  name: "八ヶ岳",   region: "長野・山梨", emoji: "🏔️", desc: "南北に連なる山々。本格登山から農場体験まで。" },
+  { id: "tateshina",    name: "蓼科",     region: "長野",      emoji: "🌲", desc: "高原の静寂と白樺林。ビーナスラインドライブ。" },
+  { id: "shirakabako",  name: "白樺湖",   region: "長野",      emoji: "🏞️", desc: "湖畔のキャビン。水上アクティビティが充実。" },
+  { id: "karuizawa",    name: "軽井沢",   region: "長野",      emoji: "🌿", desc: "森と高原が広がるリゾートエリア。" },
+  { id: "kitakaruizawa",name: "北軽井沢", region: "群馬",      emoji: "🍃", desc: "浅間山麓の大自然。野鳥観察・渓流歩き。" },
+  { id: "hakuba",       name: "白馬",     region: "長野",      emoji: "⛰️", desc: "北アルプスの麓。四季を通じた山岳体験。" },
+  { id: "nasu",         name: "那須",     region: "栃木",      emoji: "🌾", desc: "那須高原の豊かな自然と温泉。" },
+  { id: "azumino",      name: "安曇野",   region: "長野",      emoji: "🌊", desc: "北アルプスの湧水と棚田の里。" },
+  { id: "kawaguchiko",  name: "河口湖",   region: "山梨",      emoji: "🗻", desc: "富士山を望む湖畔。カヤック・トレイル。" },
+  { id: "yamanakako",   name: "山中湖",   region: "山梨",      emoji: "🌅", desc: "富士五湖最大。ウインドサーフィンも人気。" },
+  { id: "tateyama",     name: "館山",     region: "千葉",      emoji: "🌊", desc: "南房総の海。シュノーケル・磯釣り。" },
+  { id: "isumi",        name: "いすみ",   region: "千葉",      emoji: "🏄", desc: "サーフカルチャーと里山が共存する地。" },
+  { id: "izu",          name: "伊豆",     region: "静岡",      emoji: "🌺", desc: "海と山が迫る豊かな自然半島。" },
+  { id: "awajishima",   name: "淡路島",   region: "兵庫",      emoji: "🌸", desc: "瀬戸内海最大の島。SUP・シーカヤック。" },
+  { id: "amamioshima",  name: "奄美大島", region: "鹿児島",    emoji: "🐠", desc: "亜熱帯の森とサンゴ礁。マングローブカヌー。" },
+];
+
+const SPOTS_DATA = [
+  // ─── 八ヶ岳 ───
+  {
+    id: "yatsugatake-001", areaId: "yatsugatake",
+    name: "編笠山 登山（観音平コース）", category: "登山",
+    tags: ["フルデイハイク", "稜線", "360度展望"],
+    intensityLevel: 3, source: "sanu_official", sourceLabel: "SANU公式",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/yatsugatake2nd",
+    description: "八ヶ岳南端の名峰。森林限界を超えた山頂からは南アルプス・富士山の大パノラマが広がる。標高差約1,000m、体力に自信がある方向けのフルデイハイク。",
+    whatToDo: "登山・稜線歩き・山頂からの360度眺望",
+    bestSeason: ["5月", "6月", "9月", "10月"],
+    withKids: false, withDog: false,
+    durationHours: 6, approxDistanceFromBase: "車で約20分",
+    googleMapsUrl: "https://maps.google.com/?q=編笠山+観音平登山口"
+  },
+  {
+    id: "yatsugatake-002", areaId: "yatsugatake",
+    name: "清里トレイル（美し森〜牛首山）", category: "ハイキング",
+    tags: ["トレイル", "草原", "ファミリー向け"],
+    intensityLevel: 2, source: "sanu_official", sourceLabel: "SANU公式",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/yatsugatake2nd",
+    description: "なだらかな草原と白樺林を歩くトレイル。晴れた日には八ヶ岳連峰と富士山が同時に見える絶景ポイントがある。お子さん連れでも無理なく歩けるコース。",
+    whatToDo: "トレイルウォーク・草原ピクニック・野鳥観察",
+    bestSeason: ["5月", "6月", "7月", "8月", "9月", "10月"],
+    withKids: true, withDog: true,
+    durationHours: 3, approxDistanceFromBase: "車で約15分",
+    googleMapsUrl: "https://maps.google.com/?q=美し森+清里"
+  },
+  {
+    id: "yatsugatake-003", areaId: "yatsugatake",
+    name: "尾白川渓谷（甲斐駒ヶ岳麓）", category: "沢・渓谷",
+    tags: ["渓谷", "沢歩き", "透明度抜群"],
+    intensityLevel: 3, source: "ambassador", sourceLabel: "アンバサダー推薦",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/yatsugatake2nd",
+    description: "日本屈指の清流。甲斐駒ヶ岳の花崗岩が織りなす白い岩盤と、エメラルドグリーンの水が美しい渓谷。夏の沢登りスポットとしてPatagoniaアンバサダーも愛用する場所。",
+    whatToDo: "沢登り・渓谷ハイキング・水遊び",
+    bestSeason: ["6月", "7月", "8月", "9月"],
+    withKids: false, withDog: false,
+    durationHours: 4, approxDistanceFromBase: "車で約40分",
+    googleMapsUrl: "https://maps.google.com/?q=尾白川渓谷+白州"
+  },
+  {
+    id: "yatsugatake-004", areaId: "yatsugatake",
+    name: "まきば公園（八ヶ岳高原）", category: "公園・高原",
+    tags: ["牧場", "芝生", "ファミリー向け"],
+    intensityLevel: 1, source: "sanu_official", sourceLabel: "SANU公式",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/yatsugatake2nd",
+    description: "八ヶ岳を望む開放的な牧場公園。広大な芝生に放牧された動物たちと触れ合える。子ども連れや犬を連れた滞在者に特に人気のスポット。",
+    whatToDo: "動物とのふれあい・芝生でのんびり・八ヶ岳パノラマ鑑賞",
+    bestSeason: ["4月", "5月", "6月", "7月", "8月", "9月", "10月"],
+    withKids: true, withDog: true,
+    durationHours: 2, approxDistanceFromBase: "車で約10分",
+    googleMapsUrl: "https://maps.google.com/?q=まきば公園+清里"
+  },
+
+  // ─── 蓼科 ───
+  {
+    id: "tateshina-001", areaId: "tateshina",
+    name: "蓼科山 登山（七合目登山口）", category: "登山",
+    tags: ["登山", "溶岩台地", "360度展望"],
+    intensityLevel: 3, source: "sanu_official", sourceLabel: "SANU公式",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/tateshina",
+    description: "「諏訪富士」とも呼ばれる均整のとれた成層火山。山頂の溶岩台地は唯一無二の景観。七合目登山口からなら標高差約500m、初心者でも挑戦できるルート。",
+    whatToDo: "登山・山頂の溶岩台地散策・北八ヶ岳を見渡すパノラマ",
+    bestSeason: ["6月", "7月", "8月", "9月", "10月"],
+    withKids: false, withDog: false,
+    durationHours: 4, approxDistanceFromBase: "車で約30分",
+    googleMapsUrl: "https://maps.google.com/?q=蓼科山+七合目登山口"
+  },
+  {
+    id: "tateshina-002", areaId: "tateshina",
+    name: "白樺湖〜蓼科湖 湖畔散策", category: "散策",
+    tags: ["湖畔", "白樺林", "ゆったり"],
+    intensityLevel: 1, source: "sanu_official", sourceLabel: "SANU公式",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/tateshina",
+    description: "白樺に囲まれた高原の湖を繋ぐ散策路。朝霧のたちこめる湖面は静謐で美しく、朝の時間帯がとくにおすすめ。犬連れでも安心して歩けるルート。",
+    whatToDo: "湖畔ウォーク・野鳥観察・朝霧の景色鑑賞",
+    bestSeason: ["5月", "6月", "7月", "8月", "9月", "10月"],
+    withKids: true, withDog: true,
+    durationHours: 2, approxDistanceFromBase: "車で約20分",
+    googleMapsUrl: "https://maps.google.com/?q=蓼科湖+長野県"
+  },
+  {
+    id: "tateshina-003", areaId: "tateshina",
+    name: "ビーナスライン〜霧ヶ峰高原", category: "ハイキング",
+    tags: ["高原", "ニッコウキスゲ", "ドライブ"],
+    intensityLevel: 2, source: "sanu_official", sourceLabel: "SANU公式",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/tateshina",
+    description: "日本最大のニッコウキスゲ群生地として名高い霧ヶ峰高原。ビーナスラインをドライブしながら点在するトレイルをつまみ歩きするのが地元流の楽しみ方。",
+    whatToDo: "高原ハイキング・ニッコウキスゲ鑑賞（7月）・ドライブ",
+    bestSeason: ["6月", "7月", "8月"],
+    withKids: true, withDog: true,
+    durationHours: 3, approxDistanceFromBase: "車で約25分",
+    googleMapsUrl: "https://maps.google.com/?q=霧ヶ峰高原+長野"
+  },
+
+  // ─── 白樺湖 ───
+  {
+    id: "shirakabako-001", areaId: "shirakabako",
+    name: "白樺湖 カヌー・カヤック", category: "水上アクティビティ",
+    tags: ["カヌー", "湖上", "ファミリー向け"],
+    intensityLevel: 2, source: "sanu_official", sourceLabel: "SANU公式",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/shirakabako",
+    description: "蓼科山を映す白樺湖でカヌーやカヤックを体験。レンタルショップが充実しており初心者でも安心。湖上から眺める周囲の山々の景観が格別。",
+    whatToDo: "カヌー・カヤック・ボート遊び・湖上ピクニック",
+    bestSeason: ["5月", "6月", "7月", "8月", "9月"],
+    withKids: true, withDog: false,
+    durationHours: 2, approxDistanceFromBase: "徒歩圏内",
+    googleMapsUrl: "https://maps.google.com/?q=白樺湖+長野県茅野市"
+  },
+  {
+    id: "shirakabako-002", areaId: "shirakabako",
+    name: "車山高原 ハイキング", category: "ハイキング",
+    tags: ["高原", "360度展望", "リフトあり"],
+    intensityLevel: 2, source: "sanu_official", sourceLabel: "SANU公式",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/shirakabako",
+    description: "霧ヶ峰の最高峰・車山（1,925m）。リフトを使えば子どもや犬連れでも山頂の絶景が楽しめる。晴れた日には富士山から北アルプスまで270度のパノラマ。",
+    whatToDo: "ハイキング・山頂からのパノラマ・高山植物観察",
+    bestSeason: ["6月", "7月", "8月", "9月", "10月"],
+    withKids: true, withDog: true,
+    durationHours: 3, approxDistanceFromBase: "車で約10分",
+    googleMapsUrl: "https://maps.google.com/?q=車山高原+長野"
+  },
+
+  // ─── 白馬 ───
+  {
+    id: "hakuba-001", areaId: "hakuba",
+    name: "白馬岳 登山（猿倉〜大雪渓コース）", category: "登山",
+    tags: ["大雪渓", "アルプス", "本格登山"],
+    intensityLevel: 3, source: "ambassador", sourceLabel: "アンバサダー推薦",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/hakuba",
+    description: "日本三大雪渓のひとつ「白馬大雪渓」を直登する北アルプスの名コース。Patagoniaアンバサダーの間でも日本屈指の山岳体験として語り継がれる。装備と体力は必須。",
+    whatToDo: "雪渓アイゼン歩行・高山植物鑑賞・山小屋泊",
+    bestSeason: ["7月", "8月"],
+    withKids: false, withDog: false,
+    durationHours: 12, approxDistanceFromBase: "車で約20分",
+    googleMapsUrl: "https://maps.google.com/?q=白馬岳+猿倉登山口"
+  },
+  {
+    id: "hakuba-002", areaId: "hakuba",
+    name: "姫川源流・親海湿原", category: "自然観察",
+    tags: ["湿原", "湧水", "希少植物"],
+    intensityLevel: 1, source: "verified_outdoor", sourceLabel: "自然派推薦",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/hakuba",
+    description: "姫川の源流となる湧水地と、希少な湿性植物が群生する湿原。木道が整備されており、ミズバショウやカタクリが咲く春の訪れが特に美しい。",
+    whatToDo: "湿原ウォーク・希少植物観察・野鳥観察",
+    bestSeason: ["4月", "5月", "6月"],
+    withKids: true, withDog: true,
+    durationHours: 1, approxDistanceFromBase: "車で約10分",
+    googleMapsUrl: "https://maps.google.com/?q=姫川源流+白馬"
+  },
+  {
+    id: "hakuba-003", areaId: "hakuba",
+    name: "白馬五竜 マウンテンバイク", category: "マウンテンバイク",
+    tags: ["MTB", "ゴンドラ", "ダウンヒル"],
+    intensityLevel: 3, source: "ambassador", sourceLabel: "アンバサダー推薦",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/hakuba",
+    description: "ゴンドラで山頂まで上がり、北アルプスを背に豪快なダウンヒルを楽しめる国内屈指のMTBパーク。ビギナーからエキスパートまで対応したコースが整備されている。",
+    whatToDo: "マウンテンバイク・ダウンヒル・ゴンドラ観光",
+    bestSeason: ["6月", "7月", "8月", "9月", "10月"],
+    withKids: false, withDog: false,
+    durationHours: 5, approxDistanceFromBase: "車で約10分",
+    googleMapsUrl: "https://maps.google.com/?q=白馬五竜+スキー場"
+  },
+
+  // ─── 那須 ───
+  {
+    id: "nasu-001", areaId: "nasu",
+    name: "茶臼岳 登山（峠の茶屋コース）", category: "登山",
+    tags: ["活火山", "溶岩", "絶景"],
+    intensityLevel: 2, source: "sanu_official", sourceLabel: "SANU公式",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/nasu",
+    description: "那須岳の主峰・茶臼岳（1,915m）は活火山。噴気孔から立ち上る白煙と剥き出しの溶岩が独特の景観を作る。ロープウェイ利用で子どもや初心者でも挑戦可能。",
+    whatToDo: "登山・活火山地形観察・ロープウェイ",
+    bestSeason: ["5月", "6月", "7月", "8月", "9月", "10月"],
+    withKids: true, withDog: false,
+    durationHours: 3, approxDistanceFromBase: "車で約30分",
+    googleMapsUrl: "https://maps.google.com/?q=那須茶臼岳+ロープウェイ"
+  },
+  {
+    id: "nasu-002", areaId: "nasu",
+    name: "沼原湿原 トレッキング", category: "自然観察",
+    tags: ["湿原", "ニッコウキスゲ", "静寂"],
+    intensityLevel: 1, source: "sanu_official", sourceLabel: "SANU公式",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/nasu",
+    description: "那須火山群の噴火で生まれた高層湿原。7月にはニッコウキスゲが一面に咲き誇る。木道が整備されており、子ども連れでも安心してトレッキングを楽しめる。",
+    whatToDo: "木道ウォーク・ニッコウキスゲ鑑賞・野鳥観察",
+    bestSeason: ["6月", "7月", "8月", "9月"],
+    withKids: true, withDog: true,
+    durationHours: 2, approxDistanceFromBase: "車で約40分",
+    googleMapsUrl: "https://maps.google.com/?q=沼原湿原+那須"
+  },
+
+  // ─── 軽井沢 ───
+  {
+    id: "karuizawa-001", areaId: "karuizawa",
+    name: "浅間山麓 トレイルランニング", category: "トレイルラン",
+    tags: ["トレイルラン", "森林", "浅間山"],
+    intensityLevel: 3, source: "ambassador", sourceLabel: "アンバサダー推薦",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/karuizawa1st",
+    description: "浅間山麓に広がる広大なトレイルネットワーク。Patagoniaアンバサダーのランナーたちが練習場所として愛用する本格コース。白糸の滝や鬼押出し周辺のルートが特に人気。",
+    whatToDo: "トレイルランニング・ハイキング・森林浴",
+    bestSeason: ["5月", "6月", "7月", "8月", "9月", "10月"],
+    withKids: false, withDog: false,
+    durationHours: 4, approxDistanceFromBase: "車で約20分",
+    googleMapsUrl: "https://maps.google.com/?q=浅間山麓+軽井沢+トレイル"
+  },
+  {
+    id: "karuizawa-002", areaId: "karuizawa",
+    name: "白糸の滝", category: "滝・渓谷",
+    tags: ["滝", "涼しい", "ファミリー向け"],
+    intensityLevel: 1, source: "sanu_official", sourceLabel: "SANU公式",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/karuizawa1st",
+    description: "浅間山麓の湧水が岩盤から湧き出す幅70mの珍しい滝。落差は3mと低いが、霧状に広がる水の流れが神秘的。周辺の遊歩道を散策するだけでも涼やかな体験ができる。",
+    whatToDo: "滝鑑賞・遊歩道散策・マイナスイオン体験",
+    bestSeason: ["4月", "5月", "6月", "7月", "8月", "9月", "10月"],
+    withKids: true, withDog: true,
+    durationHours: 1, approxDistanceFromBase: "車で約15分",
+    googleMapsUrl: "https://maps.google.com/?q=白糸の滝+軽井沢"
+  },
+
+  // ─── 河口湖 ───
+  {
+    id: "kawaguchiko-001", areaId: "kawaguchiko",
+    name: "河口湖 カヤック・SUP", category: "水上アクティビティ",
+    tags: ["カヤック", "SUP", "富士山ビュー"],
+    intensityLevel: 2, source: "sanu_official", sourceLabel: "SANU公式",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/kawaguchiko",
+    description: "富士山を正面に望む河口湖でのカヤック・SUP体験。富士山が水面に映り込む早朝のひとコマは、一生の記憶に残る絶景。ガイドツアーあり。",
+    whatToDo: "カヤック・SUP・富士山リフレクション鑑賞",
+    bestSeason: ["4月", "5月", "6月", "9月", "10月"],
+    withKids: true, withDog: false,
+    durationHours: 2, approxDistanceFromBase: "車で約10分",
+    googleMapsUrl: "https://maps.google.com/?q=河口湖+カヤック"
+  },
+  {
+    id: "kawaguchiko-002", areaId: "kawaguchiko",
+    name: "富士山 五合目〜宝永山 ハイキング", category: "ハイキング",
+    tags: ["富士山", "宝永火口", "高山"],
+    intensityLevel: 3, source: "verified_outdoor", sourceLabel: "自然派推薦",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/kawaguchiko",
+    description: "富士宮口五合目から宝永火口を経由して宝永山まで登るルートは、登山シーズン外でも歩けるコスパ最高の富士体験。火口の圧倒的スケールは一見の価値あり。",
+    whatToDo: "宝永火口ハイキング・砂走り・富士山体感",
+    bestSeason: ["5月", "6月", "9月", "10月"],
+    withKids: false, withDog: false,
+    durationHours: 5, approxDistanceFromBase: "車で約60分",
+    googleMapsUrl: "https://maps.google.com/?q=富士宮口五合目"
+  },
+
+  // ─── いすみ ───
+  {
+    id: "isumi-001", areaId: "isumi",
+    name: "太東海岸 サーフィン", category: "サーフィン",
+    tags: ["サーフィン", "ビーチ", "ローカルポイント"],
+    intensityLevel: 3, source: "ambassador", sourceLabel: "アンバサダー推薦",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/isumi",
+    description: "千葉屈指のサーフスポット。太東崎灯台の下に広がるビーチは岬の地形がうねりを作り、コンスタントに波が立つ。Patagoniaアンバサダーの数名が愛する定番ポイント。",
+    whatToDo: "サーフィン・ロングボード・夕日鑑賞",
+    bestSeason: ["9月", "10月", "11月", "3月", "4月"],
+    withKids: false, withDog: false,
+    durationHours: 4, approxDistanceFromBase: "車で約15分",
+    googleMapsUrl: "https://maps.google.com/?q=太東海岸+いすみ"
+  },
+  {
+    id: "isumi-002", areaId: "isumi",
+    name: "いすみ自然公園 森林浴", category: "自然観察",
+    tags: ["里山", "森林浴", "ゆったり"],
+    intensityLevel: 1, source: "sanu_official", sourceLabel: "SANU公式",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/isumi",
+    description: "外房の里山が残るいすみの自然公園。都市近郊とは思えない深い森と、季節の野草が楽しめる。ゆっくりとした時間の中で五感が研ぎ澄まされる場所。",
+    whatToDo: "森林浴・野草観察・里山ウォーク",
+    bestSeason: ["3月", "4月", "5月", "10月", "11月"],
+    withKids: true, withDog: true,
+    durationHours: 2, approxDistanceFromBase: "車で約10分",
+    googleMapsUrl: "https://maps.google.com/?q=いすみ市+自然公園"
+  },
+
+  // ─── 淡路島 ───
+  {
+    id: "awajishima-001", areaId: "awajishima",
+    name: "洲本 シーカヤック", category: "水上アクティビティ",
+    tags: ["シーカヤック", "透明度", "瀬戸内海"],
+    intensityLevel: 2, source: "sanu_official", sourceLabel: "SANU公式",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/awajishima",
+    description: "瀬戸内海の穏やかな海でシーカヤックを体験。洲本沖の小島を巡るルートでは、透明度の高い水中が見え、カヤックフィッシングも楽しめる。",
+    whatToDo: "シーカヤック・島巡り・スノーケリング",
+    bestSeason: ["5月", "6月", "7月", "8月", "9月"],
+    withKids: true, withDog: false,
+    durationHours: 3, approxDistanceFromBase: "車で約20分",
+    googleMapsUrl: "https://maps.google.com/?q=洲本+淡路島+シーカヤック"
+  },
+  {
+    id: "awajishima-002", areaId: "awajishima",
+    name: "諭鶴羽山 ハイキング", category: "ハイキング",
+    tags: ["淡路最高峰", "縦走", "眺望"],
+    intensityLevel: 2, source: "verified_outdoor", sourceLabel: "自然派推薦",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/awajishima",
+    description: "淡路島の最高峰（608m）。山頂からは大阪湾・紀伊水道・四国まで見渡せる眺望が広がる。整備された縦走路は半日で歩ける手頃な本格ハイキングコース。",
+    whatToDo: "ハイキング・山頂からの眺望・縦走",
+    bestSeason: ["3月", "4月", "5月", "10月", "11月"],
+    withKids: false, withDog: true,
+    durationHours: 4, approxDistanceFromBase: "車で約30分",
+    googleMapsUrl: "https://maps.google.com/?q=諭鶴羽山+淡路島"
+  },
+
+  // ─── 奄美大島 ───
+  {
+    id: "amamioshima-001", areaId: "amamioshima",
+    name: "住用マングローブ カヌー", category: "カヌー",
+    tags: ["マングローブ", "亜熱帯", "生態系"],
+    intensityLevel: 2, source: "sanu_official", sourceLabel: "SANU公式",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/awajishima",
+    description: "日本最大級のマングローブ林を漕ぎ進むカヌー体験。樹の根が水中に広がる独特の地形に、カニや野鳥が生息する亜熱帯の生態系を間近で観察できる。",
+    whatToDo: "マングローブカヌー・野鳥観察・亜熱帯生態系の体験",
+    bestSeason: ["11月", "12月", "1月", "2月", "3月", "4月"],
+    withKids: true, withDog: false,
+    durationHours: 2, approxDistanceFromBase: "車で約30分",
+    googleMapsUrl: "https://maps.google.com/?q=住用マングローブ+奄美大島"
+  },
+  {
+    id: "amamioshima-002", areaId: "amamioshima",
+    name: "ヤドリ浜 シュノーケリング", category: "シュノーケリング",
+    tags: ["サンゴ礁", "熱帯魚", "プライベートビーチ"],
+    intensityLevel: 2, source: "ambassador", sourceLabel: "アンバサダー推薦",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/awajishima",
+    description: "奄美の隠れビーチとして知られるヤドリ浜。サンゴ礁と熱帯魚の宝庫で、シュノーケルだけでも別世界の光景が広がる。ウミガメの目撃情報も多い。",
+    whatToDo: "シュノーケリング・ビーチコーミング・ウミガメウォッチング",
+    bestSeason: ["4月", "5月", "6月", "7月", "8月", "9月"],
+    withKids: true, withDog: false,
+    durationHours: 3, approxDistanceFromBase: "車で約60分",
+    googleMapsUrl: "https://maps.google.com/?q=ヤドリ浜+奄美大島"
+  },
+
+  // ─── 安曇野 ───
+  {
+    id: "azumino-001", areaId: "azumino",
+    name: "北アルプス 燕岳 登山", category: "登山",
+    tags: ["アルプス", "コマクサ", "山小屋"],
+    intensityLevel: 3, source: "ambassador", sourceLabel: "アンバサダー推薦",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/azumino",
+    description: "「アルプスの女王」と呼ばれる燕岳。白い花崗岩と、日本固有種のコマクサが織りなす稜線美は別格。中房温泉からの合戦尾根ルートは整備されているが標高差1,400m超の本格登山。",
+    whatToDo: "本格登山・コマクサ観察・山小屋泊・稜線歩き",
+    bestSeason: ["7月", "8月", "9月"],
+    withKids: false, withDog: false,
+    durationHours: 10, approxDistanceFromBase: "車で約50分",
+    googleMapsUrl: "https://maps.google.com/?q=燕岳+中房温泉登山口"
+  },
+  {
+    id: "azumino-002", areaId: "azumino",
+    name: "大王わさび農場 サイクリング", category: "サイクリング",
+    tags: ["湧水", "水辺", "のどか"],
+    intensityLevel: 1, source: "sanu_official", sourceLabel: "SANU公式",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/azumino",
+    description: "北アルプスの雪解け水が湧き出す湧水地帯をゆったりサイクリング。大王わさび農場から始まる水辺のルートは子どもから大人まで楽しめる安曇野ならではの体験。",
+    whatToDo: "サイクリング・湧水観察・わさびソフトクリーム",
+    bestSeason: ["4月", "5月", "6月", "7月", "8月", "9月"],
+    withKids: true, withDog: false,
+    durationHours: 3, approxDistanceFromBase: "車で約20分",
+    googleMapsUrl: "https://maps.google.com/?q=大王わさび農場+安曇野"
+  },
+
+  // ─── 山中湖 ───
+  {
+    id: "yamanakako-001", areaId: "yamanakako",
+    name: "山中湖 ウインドサーフィン・SUP", category: "水上アクティビティ",
+    tags: ["ウインドサーフィン", "富士山ビュー", "風が強い"],
+    intensityLevel: 3, source: "sanu_official", sourceLabel: "SANU公式",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/yamanakako",
+    description: "富士五湖最大の山中湖はウインドサーフィンのメッカ。富士山に向かって走るウインドの景色は圧巻。SUPやカヤックでの周遊も楽しめる。",
+    whatToDo: "ウインドサーフィン・SUP・カヤック",
+    bestSeason: ["5月", "6月", "9月", "10月"],
+    withKids: false, withDog: false,
+    durationHours: 3, approxDistanceFromBase: "車で約10分",
+    googleMapsUrl: "https://maps.google.com/?q=山中湖+ウインドサーフィン"
+  },
+  {
+    id: "yamanakako-002", areaId: "yamanakako",
+    name: "石割山 ハイキング", category: "ハイキング",
+    tags: ["富士山ビュー", "パワースポット", "400段階段"],
+    intensityLevel: 2, source: "verified_outdoor", sourceLabel: "自然派推薦",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/yamanakako",
+    description: "山頂から富士山と山中湖を同時に見渡せる人気ハイキングコース。400段の石段と巨大な割れた岩が印象的。山中湖からアクセス良好で半日コースとして最適。",
+    whatToDo: "ハイキング・石割神社参拝・富士山×山中湖の展望",
+    bestSeason: ["4月", "5月", "10月", "11月", "12月"],
+    withKids: false, withDog: true,
+    durationHours: 3, approxDistanceFromBase: "車で約20分",
+    googleMapsUrl: "https://maps.google.com/?q=石割山+山梨"
+  },
+
+  // ─── 館山 ───
+  {
+    id: "tateyama-001", areaId: "tateyama",
+    name: "館山湾 シュノーケリング", category: "シュノーケリング",
+    tags: ["サンゴ", "熱帯魚", "透明度"],
+    intensityLevel: 1, source: "sanu_official", sourceLabel: "SANU公式",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/tateyama",
+    description: "「ベルギー」とも呼ばれる波が穏やかな館山湾はシュノーケリングに最適。黒潮の影響でサンゴが生育し、カラフルな熱帯魚が観察できる関東では稀有なスポット。",
+    whatToDo: "シュノーケリング・磯遊び・魚の観察",
+    bestSeason: ["6月", "7月", "8月", "9月"],
+    withKids: true, withDog: false,
+    durationHours: 3, approxDistanceFromBase: "車で約15分",
+    googleMapsUrl: "https://maps.google.com/?q=館山湾+シュノーケリング"
+  },
+
+  // ─── 伊豆 ───
+  {
+    id: "izu-001", areaId: "izu",
+    name: "城ヶ崎海岸 クライミング", category: "クライミング",
+    tags: ["シークリフ", "本格クライミング", "海"],
+    intensityLevel: 3, source: "ambassador", sourceLabel: "アンバサダー推薦",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/izukogen",
+    description: "伊豆大室山の溶岩が海に流れ込んで形成した海蝕断崖のシークリフ。海上に突き出した岩壁を登る独特のクライミング体験はPatagoniaクライマーたちにも知られた場所。",
+    whatToDo: "シークリフクライミング・磯歩き・絶壁からの海景",
+    bestSeason: ["3月", "4月", "5月", "10月", "11月"],
+    withKids: false, withDog: false,
+    durationHours: 5, approxDistanceFromBase: "車で約20分",
+    googleMapsUrl: "https://maps.google.com/?q=城ヶ崎海岸+伊豆"
+  },
+  {
+    id: "izu-002", areaId: "izu",
+    name: "天城山 ハイキング（万二郎〜万三郎縦走）", category: "ハイキング",
+    tags: ["縦走", "ブナ林", "シャクナゲ"],
+    intensityLevel: 2, source: "verified_outdoor", sourceLabel: "自然派推薦",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/izukogen",
+    description: "百名山の天城山。万二郎岳〜万三郎岳の縦走路はシャクナゲのトンネルが続く伊豆随一のトレイル。川端康成の舞台にもなった原生林の中を歩く文学的ハイキング。",
+    whatToDo: "縦走ハイキング・シャクナゲ鑑賞（5月）・原生林探索",
+    bestSeason: ["4月", "5月", "6月", "10月", "11月"],
+    withKids: false, withDog: true,
+    durationHours: 5, approxDistanceFromBase: "車で約30分",
+    googleMapsUrl: "https://maps.google.com/?q=天城高原ゴルフ場+登山口"
+  },
+
+  // ─── 北軽井沢 ───
+  {
+    id: "kitakaruizawa-001", areaId: "kitakaruizawa",
+    name: "浅間山 外輪山 トレッキング", category: "ハイキング",
+    tags: ["活火山", "外輪山", "特別感"],
+    intensityLevel: 2, source: "sanu_official", sourceLabel: "SANU公式",
+    sourceUrl: "https://2ndhome.sa-nu.com/area_detail/karuizawa1st",
+    description: "立入制限のある浅間山の外輪山・黒斑山は入山可能な最高地点。溶岩ドームを目の前に見る迫力のロケーション。天明の大噴火で形成されたダイナミックな地形を歩く。",
+    whatToDo: "トレッキング・浅間山の眺望・火山地形観察",
+    bestSeason: ["5月", "6月", "9月", "10月"],
+    withKids: false, withDog: false,
+    durationHours: 4, approxDistanceFromBase: "車で約30分",
+    googleMapsUrl: "https://maps.google.com/?q=黒斑山+浅間山+登山口"
+  },
+];
+
+// ─────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────
+const AppState = {
+  currentStep: 1,
+  selectedArea: null,
+  style: null,
+  withKids: false,
+  withDog: false,
+  days: 1
+};
+
+// ─────────────────────────────────────────
+// RENDER AREAS
+// ─────────────────────────────────────────
+function renderAreas() {
+  const grid = document.getElementById('areaGrid');
+  grid.innerHTML = AREAS_DATA.map(area => `
+    <div class="area-card" onclick="selectArea('${area.id}', this)" data-id="${area.id}">
+      <span class="area-emoji">${area.emoji}</span>
+      <div class="area-name">${area.name}</div>
+      <div class="area-region">${area.region}</div>
+      <div class="area-desc">${area.desc}</div>
+    </div>
+  `).join('');
+}
+
+function selectArea(id, el) {
+  document.querySelectorAll('.area-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  AppState.selectedArea = id;
+  document.getElementById('step1Next').disabled = false;
+}
+
+// ─────────────────────────────────────────
+// STYLE SELECT
+// ─────────────────────────────────────────
+function selectStyle(value, el) {
+  document.querySelectorAll('.style-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  AppState.style = value;
+  setTimeout(() => goToStep(3), 350);
+}
+
+// ─────────────────────────────────────────
+// SEGMENT / DAYS
+// ─────────────────────────────────────────
+function setDays(value, el) {
+  document.querySelectorAll('.segment-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  AppState.days = value;
+}
+
+// ─────────────────────────────────────────
+// STEP NAV
+// ─────────────────────────────────────────
+function goToStep(n) {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  document.getElementById(`step-${n}`).classList.add('active');
+  AppState.currentStep = n;
+  updateStepIndicator(n);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateStepIndicator(n) {
+  document.querySelectorAll('.step-dot').forEach(dot => {
+    const s = parseInt(dot.dataset.step);
+    dot.classList.remove('active', 'done');
+    if (s === n) dot.classList.add('active');
+    else if (s < n) dot.classList.add('done');
+  });
+}
+
+// ─────────────────────────────────────────
+// FILTER
+// ─────────────────────────────────────────
+function filterSpots() {
+  return SPOTS_DATA
+    .filter(s => s.areaId === AppState.selectedArea)
+    .filter(s => {
+      if (AppState.style === 'active')  return s.intensityLevel >= 2;
+      if (AppState.style === 'relaxed') return s.intensityLevel <= 2;
+      return true;
+    })
+    .filter(s => AppState.withKids ? s.withKids === true : true)
+    .filter(s => AppState.withDog  ? s.withDog  === true : true)
+    .sort((a, b) => {
+      if (a.source === 'sanu_official' && b.source !== 'sanu_official') return -1;
+      if (b.source === 'sanu_official' && a.source !== 'sanu_official') return 1;
+      return b.intensityLevel - a.intensityLevel;
+    });
+}
+
+// ─────────────────────────────────────────
+// RENDER RESULTS
+// ─────────────────────────────────────────
+function showResults() {
+  const spots = filterSpots();
+  const area = AREAS_DATA.find(a => a.id === AppState.selectedArea);
+
+  // Title
+  document.getElementById('resultsTitle').innerHTML =
+    `${area.emoji} ${area.name}の<em>おすすめ</em>スポット`;
+
+  // Chips
+  const chips = [
+    area.name,
+    AppState.style === 'active' ? '🏔️ がっつり体験' : '🌿 ゆったり散策',
+    AppState.withKids ? '👧 子ども連れ' : null,
+    AppState.withDog  ? '🐕 犬連れ' : null,
+    AppState.days > 1 ? `🗓 ${AppState.days}泊` : null
+  ].filter(Boolean);
+
+  document.getElementById('filterChips').innerHTML =
+    chips.map(c => `<span class="chip">${c}</span>`).join('');
+
+  document.getElementById('resultsCount').innerHTML =
+    spots.length > 0
+      ? `<strong>${spots.length}</strong> スポットが見つかりました`
+      : '条件に合うスポットが見つかりませんでした';
+
+  // Spots
+  const list = document.getElementById('spotsList');
+  if (spots.length === 0) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">🌱</div>
+        <div class="empty-title">条件を少し広げてみましょう</div>
+        <div class="empty-text">子ども連れ・犬連れのフィルターを外すと<br>もっとスポットが見つかるかもしれません</div>
+        <button class="btn-ghost" onclick="goToStep(3)">← 条件を変える</button>
+      </div>`;
+  } else {
+    list.innerHTML = spots.map(spot => renderSpotCard(spot)).join('');
+  }
+
+  goToStep(4);
+}
+
+function badgeHTML(spot) {
+  const sourceMap = {
+    sanu_official: ['badge-official', '⭐ SANU公式'],
+    ambassador:    ['badge-ambassador', '🎽 アンバサダー推薦'],
+    verified_outdoor: ['badge-outdoor', '🌿 自然派推薦']
+  };
+  const [cls, label] = sourceMap[spot.source] || ['badge-outdoor', spot.sourceLabel];
+  return `<span class="badge ${cls}">${label}</span>
+          <span class="badge badge-category">${spot.category}</span>`;
+}
+
+function intensityHTML(level) {
+  return `<div class="intensity-dots">
+    ${[1,2,3].map(i => `<div class="int-dot${i<=level?' filled':''}"></div>`).join('')}
+  </div>`;
+}
+
+function renderSpotCard(spot) {
+  const seasons = spot.bestSeason.join(' / ');
+  return `
+  <div class="spot-card">
+    <div class="spot-card-header">
+      <div class="spot-badges">${badgeHTML(spot)}</div>
+      ${intensityHTML(spot.intensityLevel)}
+    </div>
+    <div class="spot-name">${spot.name}</div>
+    <div class="spot-meta">
+      ${spot.approxDistanceFromBase ? `<span class="spot-meta-item"><span class="spot-meta-icon">📍</span>${spot.approxDistanceFromBase}</span>` : ''}
+      ${spot.durationHours ? `<span class="spot-meta-item"><span class="spot-meta-icon">⏱</span>約${spot.durationHours}時間</span>` : ''}
+      ${spot.withKids ? `<span class="spot-meta-item"><span class="spot-meta-icon">👧</span>子ども可</span>` : ''}
+      ${spot.withDog ? `<span class="spot-meta-item"><span class="spot-meta-icon">🐕</span>犬連れ可</span>` : ''}
+    </div>
+    <div class="spot-description">${spot.description}</div>
+    <div class="spot-what">ここでできること：${spot.whatToDo}</div>
+    <div class="spot-tags">
+      ${spot.tags.map(t => `<span class="spot-tag">${t}</span>`).join('')}
+      <span class="spot-tag">🗓 ${seasons}</span>
+    </div>
+    <a class="btn-maps" href="${spot.googleMapsUrl}" target="_blank" rel="noopener">
+      <span class="btn-maps-icon">🗺️</span> Google Mapで見る
+    </a>
+  </div>`;
+}
+
+// ─────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────
+renderAreas();
+</script>
+</body>
+</html>
